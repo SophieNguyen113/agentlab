@@ -1,8 +1,8 @@
 # AgentLab
 
 AgentLab is a small command-line simulator that demonstrates object-oriented
-programming through software agents. It is based on the CSC 4330 project
-proposal, *Visualizing Object-Oriented Concepts Through Software Agents*.
+programming through software agents. It is a CSC 4330 project, *Visualizing Object-Oriented 
+Concepts Through Software Agents*.
 
 ## Concepts demonstrated
 
