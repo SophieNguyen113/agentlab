@@ -1,5 +1,6 @@
 from abc import ABC, abstractmethod
 
+from .errors import BusyAgentError, MissingTaskError, UnsupportedTaskError
 from .models import AgentStatus, Task, TaskType
 
 
@@ -39,9 +40,9 @@ class Agent(ABC):
         """Assign a supported task when the agent is available."""
 
         if self._status is AgentStatus.BUSY:
-            raise RuntimeError(f"{self._name} is already busy.")
+            raise BusyAgentError(f"{self._name} is already busy.")
         if task.task_type is not self.supported_task_type:
-            raise ValueError(
+            raise UnsupportedTaskError(
                 f"{type(self).__name__} does not support "
                 f"{task.task_type.value} tasks."
             )
@@ -57,7 +58,7 @@ class Agent(ABC):
         """Record the completed task and return the agent to idle."""
 
         if self._current_task is None:
-            raise RuntimeError(f"{self._name} has no assigned task.")
+            raise MissingTaskError(f"{self._name} has no assigned task.")
 
         self._task_history.append(self._current_task)
         self._current_task = None
@@ -66,7 +67,7 @@ class Agent(ABC):
 
     def _require_current_task(self) -> Task:
         if self._current_task is None:
-            raise RuntimeError(f"{self._name} has no assigned task.")
+            raise MissingTaskError(f"{self._name} has no assigned task.")
         return self._current_task
 
 
@@ -110,3 +111,4 @@ class SupportAgent(Agent):
             f"check common causes, and resolve {task.details}."
         )
         return self._finish_current_task(result)
+

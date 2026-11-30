@@ -2,12 +2,19 @@ import unittest
 
 from agent_lab import (
     AgentStatus,
+    BusyAgentError,
     Coordinator,
+    DuplicateAgentError,
+    MissingTaskError,
+    ReminderBot,
     ResearchAgent,
     SchedulingAgent,
     SupportAgent,
     Task,
+    TaskPerformer,
     TaskType,
+    UnsupportedTaskError,
+    run_task_performer,
 )
 
 
@@ -98,7 +105,61 @@ class AgentLabTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "details"):
             Task("Topic", TaskType.RESEARCH, "   ")
 
+    def test_explanation_mode_records_selected_subclass_method(self) -> None:
+        coordinator = Coordinator()
+        agent = ResearchAgent("Riley")
+        agent.assign_task(Task("OOP", TaskType.RESEARCH, "method dispatch"))
+        coordinator.add_agent(agent)
+
+        explanation = coordinator.run_all_with_explanations()[0]
+
+        self.assertEqual(explanation.reference_type, "Agent")
+        self.assertEqual(explanation.actual_type, "ResearchAgent")
+        self.assertEqual(explanation.lookup_path, ("ResearchAgent", "Agent"))
+        self.assertEqual(
+            explanation.selected_method, "ResearchAgent.perform_task()"
+        )
+
+    def test_explanation_format_contains_all_dispatch_steps(self) -> None:
+        coordinator = Coordinator()
+        agent = SupportAgent("Taylor")
+        agent.assign_task(Task("Login", TaskType.SUPPORT, "sign-in issue"))
+        coordinator.add_agent(agent)
+
+        formatted = coordinator.run_all_with_explanations()[0].format_steps()
+
+        self.assertIn("Reference type: Agent", formatted)
+        self.assertIn("Actual object type: SupportAgent", formatted)
+        self.assertIn("Selected method: SupportAgent.perform_task()", formatted)
+
+    def test_duck_typed_object_works_without_agent_inheritance(self) -> None:
+        bot = ReminderBot("submit the report")
+
+        result = run_task_performer(bot)
+
+        self.assertNotIsInstance(bot, ResearchAgent)
+        self.assertIsInstance(bot, TaskPerformer)
+        self.assertIn("submit the report", result)
+
+    def test_custom_error_types_keep_clear_rule_meaning(self) -> None:
+        researcher = ResearchAgent("Riley")
+        researcher.assign_task(Task("A", TaskType.RESEARCH, "facts"))
+
+        with self.assertRaises(BusyAgentError):
+            researcher.assign_task(Task("B", TaskType.RESEARCH, "more facts"))
+        with self.assertRaises(UnsupportedTaskError):
+            SupportAgent("Taylor").assign_task(
+                Task("Meeting", TaskType.SCHEDULING, "tomorrow")
+            )
+        with self.assertRaises(MissingTaskError):
+            SupportAgent("Taylor").perform_task()
+
+        coordinator = Coordinator()
+        coordinator.add_agent(researcher)
+        with self.assertRaises(DuplicateAgentError):
+            coordinator.add_agent(researcher)
+
 
 if __name__ == "__main__":
     unittest.main()
-    
+
